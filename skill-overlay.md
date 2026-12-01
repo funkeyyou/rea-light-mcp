@@ -9,6 +9,10 @@ or the entire catalog at the beginning of a task.
 
 One persistent backend retains the active target and Evidence for the MCP
 connection. Prefer summary analyses and focused retained-Evidence views.
+In REA 7, omitting `detail` can return an upstream summary. Follow
+`delivery.next` when present, or request `detail: "complete"` on a tool that
+supports it when complete Evidence is needed. Do not pass a summary as a
+complete Evidence record.
 Responses with `result_id` and `complete_on_disk: true` are complete on disk,
 not complete inline. Use `rea_result` with a JSON pointer and character offsets
 to read the needed part; follow `next_offset` when complete text is required.

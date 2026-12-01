@@ -48,32 +48,23 @@ try {
   assert.notEqual(view.isError, true, JSON.stringify(view));
   const bundle = await call('rea_call', { name: 'get_evidence_bundle', arguments: {} });
   assert.notEqual(bundle.isError, true, JSON.stringify(bundle));
-  let refs = false;
-  if (!bundle.structuredContent) {
-    const metadata = read(bundle);
-    if (metadata.result_id) {
-      const page = read(await call('rea_result', { result_id: metadata.result_id, pointer: '/structuredContent/result/records', limit: 2000 }));
-      assert.ok(page.text.includes(parent));
-      refs = true;
-    }
-  }
   // Capture the full Evidence and exercise result_refs against real REA.
-  const full = await call('rea_call', { name: 'analyze_javascript_application', arguments: { input_path: fixture } });
+  const full = await call('rea_call', { name: 'analyze_javascript_application', arguments: { input_path: fixture, detail: 'complete' } });
   assert.notEqual(full.isError, true, JSON.stringify(full));
-  if (!full.structuredContent) {
-    const metadata = read(full);
-    if (metadata.result_id) {
-      const reused = await call('rea_call', { name: 'inspect_analysis_view', arguments: { source: { kind: 'inline' }, view: { kind: 'summary' } }, result_refs: [{ result_id: metadata.result_id, argument_pointer: '/source/evidence', result_pointer: '/structuredContent' }] });
-      assert.notEqual(reused.isError, true, JSON.stringify(reused)); refs = true;
-    }
-  }
+  assert.equal(full.structuredContent, undefined, 'Expected the gateway to save complete JS Evidence.');
+  const metadata = read(full);
+  assert.ok(metadata.result_id && metadata.complete_on_disk);
+  const page = read(await call('rea_result', { result_id: metadata.result_id, pointer: '/structuredContent', limit: 400 }));
+  assert.ok(page.text.length > 0 && page.next_offset !== null);
+  const reused = await call('rea_call', { name: 'inspect_analysis_view', arguments: { source: { kind: 'inline' }, view: { kind: 'summary' } }, result_refs: [{ result_id: metadata.result_id, argument_pointer: '/source/evidence', result_pointer: '/structuredContent' }] });
+  assert.notEqual(reused.isError, true, JSON.stringify(reused));
   await direct.connect(new sdk.StdioClientTransport({ command: sdk.command, args: sdk.args, env: { ...process.env }, stderr: 'inherit' }));
   const baseline = await direct.listTools();
   const originalChars = JSON.stringify(baseline.tools).length, lightChars = JSON.stringify(list.tools).length;
   read(await call('rea_call', { name: 'close_binary', arguments: {} }));
   const finalState = await call('rea_call', { name: 'binary_session', arguments: {} });
   assert.equal((await complete(finalState)).result.open, false);
-  console.log(JSON.stringify({ original_tools: baseline.tools.length, light_tools: list.tools.length, original_chars: originalChars, light_chars: lightChars, reduction_percent: Number((100 * (1 - lightChars / originalChars)).toFixed(2)), active_target_retained: true, retained_evidence_reused: true, large_result_paging_or_refs: refs, analysis: 'synthetic JavaScript, no application execution' }, null, 2));
+  console.log(JSON.stringify({ original_tools: baseline.tools.length, light_tools: list.tools.length, original_chars: originalChars, light_chars: lightChars, reduction_percent: Number((100 * (1 - lightChars / originalChars)).toFixed(2)), active_target_retained: true, retained_evidence_reused: true, large_result_paging: true, result_refs_reused: true, analysis: 'synthetic JavaScript, no application execution' }, null, 2));
 } finally {
   await direct.close().catch(() => {});
   await client.close().catch(() => {});
