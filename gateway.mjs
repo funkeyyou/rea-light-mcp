@@ -3,8 +3,9 @@ import { mkdir, writeFile, readFile, lstat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { loadSdk } from './sdk.mjs';
+import pkg from './package.json' with { type: 'json' };
 
-export const VERSION = '1.0.0';
+export const VERSION = pkg.version;
 const INLINE_LIMIT = 24000;
 const MAX_PAGE = 12000;
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);

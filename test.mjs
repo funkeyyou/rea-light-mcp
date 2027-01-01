@@ -23,6 +23,12 @@ async function linked(t, backend) {
   return { client, g, root };
 }
 
+test('MCP reports the installed package version', async t => {
+  const { client } = await linked(t, {});
+  const pkg = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'));
+  assert.equal(client.getServerVersion()?.version, pkg.version);
+});
+
 test('small results preserve upstream content, structured data and error status exactly', async t => {
   const store = new ResultStore(await temp(t));
   for (const isError of [false, true]) {
